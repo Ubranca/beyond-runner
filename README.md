@@ -53,3 +53,10 @@ Quando l'app sarà pronta:
 - `docs/MUSE_PROMPT.md`: istruzioni da dare a Muse.
 - `docs/ROADMAP.md`: fasi e criteri di completamento.
 - `supabase/migrations/001_initial_schema.sql`: schema iniziale ereditato, da revisionare prima dell'uso.
+
+### Questionario iniziale atleta (versione aggiornata)
+La schermata di valutazione iniziale viene mostrata agli utenti autenticati che non hanno ancora compilato il questionario. Le risposte sono salvate nella tabella privata `athlete_intake`.
+
+Prima di pubblicare questa versione, esegui una sola volta `supabase/migrations/002_athlete_intake.sql` nel SQL Editor del progetto Supabase. La migrazione è incrementale e non elimina dati o tabelle esistenti. Dopo averla eseguita, ricarica il sito.
+
+Il generatore usa il chilometraggio settimanale dichiarato per scalare il volume di riferimento e usa i dati dell'obiettivo inseriti nel questionario. Il programma resta una bozza da verificare e adattare: non sostituisce una valutazione professionale, soprattutto in presenza di dolore o infortuni.

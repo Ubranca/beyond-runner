@@ -47,6 +47,7 @@ function App(){
   const [session,setSession]=useState(null),[authLoading,setAuthLoading]=useState(true);
   const [page,setPage]=useState('dashboard'),[mobileNav,setMobileNav]=useState(false);
   const [plan,setPlan]=useState(null),[weeks,setWeeks]=useState([]),[workouts,setWorkouts]=useState([]),[logs,setLogs]=useState([]),[entries,setEntries]=useState([]);
+  const [intake,setIntake]=useState(null),[intakeLoading,setIntakeLoading]=useState(true),[intakeError,setIntakeError]=useState('');
   const [loading,setLoading]=useState(true),[error,setError]=useState(''),[selectedWeek,setSelectedWeek]=useState(1);
   const [modal,setModal]=useState(null),[saving,setSaving]=useState(false),[toast,setToast]=useState('');
   const [diaryText,setDiaryText]=useState(''),[diaryDate,setDiaryDate]=useState(today());
@@ -61,7 +62,10 @@ function App(){
 
   async function loadData(){
     if(!user)return;
-    setLoading(true);setError('');
+    setLoading(true);setError('');setIntakeLoading(true);setIntakeError('');
+    const {data:assessmentRow,error:assessmentErr}=await supabase.from('athlete_intake').select('answers').eq('user_id',user.id).maybeSingle();
+    if(assessmentErr){setIntakeError(assessmentErr.message);setIntake(null)}else{setIntake(assessmentRow?.answers||null)}
+    setIntakeLoading(false);
     const {data:p,error:pe}=await supabase.from('training_plans').select('*').eq('user_id',user.id).eq('status','active').order('created_at',{ascending:false}).limit(1).maybeSingle();
     if(pe){setError(pe.message);setLoading(false);return}
     setPlan(p);
@@ -87,10 +91,17 @@ function App(){
   const doneLogs=logs.length;
   const showToast=t=>{setToast(t);setTimeout(()=>setToast(''),2600)};
 
+  async function saveIntake(answers){
+    setSaving(true);setIntakeError('');
+    const {error:e}=await supabase.from('athlete_intake').upsert({user_id:user.id,answers,updated_at:new Date().toISOString()},{onConflict:'user_id'});
+    setSaving(false);
+    if(e){setIntakeError(e.message);return}
+    setIntake(answers);showToast('Questionario salvato');
+  }
   async function createPlan(){
     if(!user)return;
     setSaving(true);
-    const {plan:p,weeks:w,workouts:wo}=buildInitialPlan(user.id);
+    const {plan:p,weeks:w,workouts:wo}=buildInitialPlan(user.id,intake);
     const pr=await supabase.from('training_plans').insert(p);
     if(pr.error){setError(pr.error.message);setSaving(false);return}
     const wr=await supabase.from('training_weeks').insert(w);
@@ -128,6 +139,8 @@ function App(){
   if(!isSupabaseConfigured)return <div className="setup-screen"><div className="setup-box"><div className="brand-mark">B<span>·</span>L</div><h1>Configuriamo il database</h1><p>Per collegare questa app al tuo nuovo progetto Supabase, crea il progetto e inserisci URL e chiave pubblica nel file <code>.env</code>.</p><ol><li>Crea un nuovo progetto su Supabase.</li><li>Esegui lo script <code>supabase/migrations/001_initial_schema.sql</code> nell’SQL Editor.</li><li>Copia <code>.env.example</code> in <code>.env</code> e inserisci i due valori richiesti.</li><li>Riavvia l’app con <code>npm run dev</code>.</li></ol><p className="muted small">Non inserire mai la service_role key nel browser. Usa esclusivamente la chiave anon/publishable.</p></div></div>;
   if(authLoading)return <div className="center">Caricamento…</div>;
   if(!session)return <Auth onAuth={setSession}/>;
+  if(intakeLoading||loading)return <div className="center">Caricamento dei tuoi dati…</div>;
+  if(!intake)return <AthleteIntakeForm initial={null} onSave={saveIntake} saving={saving} error={intakeError}/>;
 
   return <div className="app-shell">
     <aside className={`sidebar ${mobileNav?'open':''}`}>
@@ -139,7 +152,7 @@ function App(){
     <main className="main">
       <header className="topbar"><button className="icon-btn mobile-only" onClick={()=>setMobileNav(!mobileNav)}><Menu/></button><div><div className="eyebrow">TRAINING DASHBOARD</div><h1>{nav.find(n=>n[0]===page)?.[1]||'Dashboard'}</h1></div><div className="top-right"><span className="sync"><ShieldCheck size={16}/> Dati su Supabase</span><span className="date">{new Date().toLocaleDateString('it-IT',{day:'numeric',month:'long',year:'numeric'})}</span></div></header>
       {error&&<div className="error-banner"><span>{error}</span><button onClick={()=>setError('')}><X size={16}/></button></div>}
-      {loading?<div className="center">Caricamento dei tuoi dati…</div>:!plan?<section className="empty-state card"><div className="big-icon"><Activity size={34}/></div><div className="eyebrow">PRONTO A PARTIRE?</div><h2>Crea il tuo piano di preparazione</h2><p>Genera la struttura iniziale di 27 settimane. Potrai modificare ogni seduta e i dati resteranno salvati nel tuo database personale.</p><button className="btn primary" onClick={createPlan} disabled={saving}><Plus size={17}/>{saving?'Creazione…':'Crea piano BEYOND LIMITS'}</button><p className="small muted">La data obiettivo iniziale è 13 giugno 2027 ed è modificabile nelle impostazioni.</p></section>:<>
+      {!plan?<section className="empty-state card"><div className="big-icon"><Activity size={34}/></div><div className="eyebrow">PRONTO A PARTIRE?</div><h2>Crea il tuo piano di preparazione</h2><p>Genera la struttura iniziale di 27 settimane. Potrai modificare ogni seduta e i dati resteranno salvati nel tuo database personale.</p><button className="btn primary" onClick={createPlan} disabled={saving}><Plus size={17}/>{saving?'Creazione…':'Crea piano BEYOND LIMITS'}</button><p className="small muted">La data obiettivo iniziale è 13 giugno 2027 ed è modificabile nelle impostazioni.</p></section>:<>
         {page==='dashboard'&&<Dashboard plan={plan} weeks={weeks} workouts={workouts} completed={completed} totalKm={totalKm} totalDplus={totalDplus} logs={logs} onNavigate={setPage} currentWeek={currentWeek}/>}
         {page==='calendar'&&<CalendarPage weeks={weeks} workouts={workouts} selectedWeek={selectedWeek} setSelectedWeek={setSelectedWeek} onEdit={w=>setModal({type:'edit',workout:w})} onLog={w=>setModal({type:'log',workout:w})}/>}
         {page==='running'&&<WorkoutList workouts={workouts.filter(w=>['run','long'].includes(w.category))} onEdit={w=>setModal({type:'edit',workout:w})} onLog={w=>setModal({type:'log',workout:w})}/>}
@@ -152,6 +165,44 @@ function App(){
     {modal&&<WorkoutModal modal={modal} onClose={()=>setModal(null)} onSaveEdit={updateWorkout} onSaveLog={saveLog} saving={saving}/>}
     {toast&&<div className="toast"><Check size={17}/>{toast}</div>}
   </div>
+}
+
+function AthleteIntakeForm({initial,onSave,saving,error}){
+  const [form,setForm]=useState(initial||{
+    age:'',weekly_km:'',runs_per_week:'4',long_run_km:'',years_running:'',
+    pb_10k:'',pb_half:'',pb_marathon:'',gym_level:'intermedio',
+    available_days:['martedi','giovedi','sabato','domenica'],
+    race_name:'Obiettivo endurance',race_date:'2027-06-13',target_distance_km:'43',
+    target_elevation_m:'3000',limitations:''
+  });
+  const set=(key,value)=>setForm(old=>({...old,[key]:value}));
+  const toggleDay=day=>set('available_days',form.available_days.includes(day)?form.available_days.filter(x=>x!==day):[...form.available_days,day]);
+  function submit(e){e.preventDefault();onSave({...form,age:Number(form.age),weekly_km:Number(form.weekly_km),runs_per_week:Number(form.runs_per_week),long_run_km:Number(form.long_run_km),years_running:Number(form.years_running),target_distance_km:Number(form.target_distance_km),target_elevation_m:Number(form.target_elevation_m)});}
+  return <div className="intake-wrap"><section className="card intake-card">
+    <div className="brand-mark">B<span>·</span>L</div><div className="eyebrow">BEYOND LIMITS · VALUTAZIONE INIZIALE</div>
+    <h1>Prima conosciamo il tuo punto di partenza.</h1><p className="muted">Compila il questionario: ci serve per inquadrare esperienza, carichi attuali, disponibilità e obiettivo. Non è una diagnosi medica.</p>
+    {error&&<div className="error-banner intake-error">{error.includes('athlete_intake')||error.includes('schema cache')?'Prima di continuare, applica la migrazione SQL 002_athlete_intake.sql inclusa nella cartella del progetto, poi ricarica questa pagina.':error}</div>}
+    <form className="stack-form" onSubmit={submit}>
+      <h3>1. Esperienza e carico attuale</h3>
+      <div className="form-row"><label>Età<input type="number" min="16" max="100" required value={form.age} onChange={e=>set('age',e.target.value)} placeholder="Es. 28"/></label><label>Anni di corsa<input type="number" min="0" max="80" step="0.5" required value={form.years_running} onChange={e=>set('years_running',e.target.value)} placeholder="Es. 5"/></label></div>
+      <div className="form-row"><label>Km medi a settimana<input type="number" min="0" max="250" required value={form.weekly_km} onChange={e=>set('weekly_km',e.target.value)} placeholder="Es. 40"/></label><label>Uscite di corsa a settimana<input type="number" min="1" max="14" required value={form.runs_per_week} onChange={e=>set('runs_per_week',e.target.value)}/></label></div>
+      <label>Distanza del tuo ultimo lungo (km)<input type="number" min="0" max="150" step="0.5" required value={form.long_run_km} onChange={e=>set('long_run_km',e.target.value)} placeholder="Es. 22"/></label>
+      <h3>2. Riferimenti cronometrici <span className="muted">(facoltativi)</span></h3>
+      <div className="form-row"><label>Personal best 10 km<input value={form.pb_10k} onChange={e=>set('pb_10k',e.target.value)} placeholder="Es. 00:45:00"/></label><label>Personal best mezza<input value={form.pb_half} onChange={e=>set('pb_half',e.target.value)} placeholder="Es. 01:46:00"/></label></div>
+      <label>Personal best maratona<input value={form.pb_marathon} onChange={e=>set('pb_marathon',e.target.value)} placeholder="Se disponibile"/></label>
+      <h3>3. Disponibilità e palestra</h3>
+      <label>Giorni disponibili per allenarti</label><div className="day-options">{[['lunedi','Lun'],['martedi','Mar'],['mercoledi','Mer'],['giovedi','Gio'],['venerdi','Ven'],['sabato','Sab'],['domenica','Dom']].map(([v,l])=><button type="button" key={v} className={form.available_days.includes(v)?'day-option selected':'day-option'} onClick={()=>toggleDay(v)}>{l}</button>)}</div>
+      <label>Livello in palestra<select value={form.gym_level} onChange={e=>set('gym_level',e.target.value)}><option value="nessuno">Nessuna esperienza</option><option value="principiante">Principiante</option><option value="intermedio">Intermedio</option><option value="avanzato">Avanzato</option></select></label>
+      <h3>4. Obiettivo</h3>
+      <label>Nome gara / obiettivo<input required value={form.race_name} onChange={e=>set('race_name',e.target.value)}/></label>
+      <div className="form-row"><label>Data obiettivo<input type="date" required value={form.race_date} onChange={e=>set('race_date',e.target.value)}/></label><label>Distanza (km)<input type="number" min="1" max="500" required value={form.target_distance_km} onChange={e=>set('target_distance_km',e.target.value)}/></label></div>
+      <label>Dislivello positivo (m)<input type="number" min="0" max="20000" required value={form.target_elevation_m} onChange={e=>set('target_elevation_m',e.target.value)}/></label>
+      <h3>5. Infortuni, dolori o limitazioni</h3>
+      <label>Segnala eventuali problemi attuali o recenti<textarea rows="3" value={form.limitations} onChange={e=>set('limitations',e.target.value)} placeholder="Descrivi eventuali fastidi, infortuni o indicazioni ricevute da un professionista. Scrivi 'nessuno' se non ne hai."/></label>
+      <p className="small muted">Le informazioni vengono salvate nel tuo profilo privato e non sono pubblicate nella community.</p>
+      <button className="btn primary full" disabled={saving||!!(error&&error.includes('athlete_intake'))}>{saving?'Salvataggio…':'Salva questionario e continua'}</button>
+    </form>
+  </section></div>
 }
 
 function Dashboard({plan,weeks,workouts,completed,totalKm,totalDplus,logs,onNavigate,currentWeek}){

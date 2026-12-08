@@ -2,3 +2,18 @@
 @media(max-width:1050px){.metric-grid{grid-template-columns:repeat(2,1fr)}.content-grid{grid-template-columns:1fr}.top-right .date{display:none}}
 @media(max-width:760px){.sidebar{transform:translateX(-100%);transition:transform .2s}.sidebar.open{transform:translateX(0)}.main{margin-left:0;padding:20px 15px 50px}.mobile-only{display:grid;margin-right:8px}.topbar{gap:10px}.topbar>div:nth-child(2){margin-right:auto}.topbar h1{font-size:21px}.sync{font-size:0}.sync svg{width:19px;height:19px}.hero{padding:23px 20px}.hero h2{font-size:28px}.hero-count strong{font-size:36px}.metric-grid{gap:9px}.metric-card{padding:13px}.metric-card strong{font-size:23px}.two-cards{grid-template-columns:1fr}.week-targets{gap:8px}.week-targets .metric-card{padding:11px}.week-targets .metric-card strong{font-size:20px}.workout-meta{display:none}.card{padding:16px}.form-row{grid-template-columns:1fr 1fr}}
 @media(max-width:390px){.metric-grid{grid-template-columns:1fr 1fr}.hero-count{display:none}.form-row{grid-template-columns:1fr}}
+
+/* Questionario iniziale atleta */
+.intake-wrap{min-height:100vh;background:var(--bg);padding:34px 16px;display:grid;place-items:start center}
+.intake-card{width:min(820px,100%);padding:34px 38px;margin:0 auto 28px}
+.intake-card h1{font-size:clamp(25px,4vw,36px);letter-spacing:-.045em;margin:10px 0}
+.intake-card>p{font-size:13px;line-height:1.65;max-width:680px}
+.intake-card .stack-form{gap:15px}
+.intake-card .stack-form h3{margin:18px 0 0;padding-top:14px;border-top:1px solid var(--line);font-size:16px}
+.intake-card .stack-form label{font-size:12px}
+.intake-card select,.intake-card input,.intake-card textarea{font:inherit;border:1px solid var(--line);border-radius:9px;padding:11px 12px;background:#fbfcfb;color:var(--ink);width:100%;outline-color:#89a993}
+.day-options{display:flex;flex-wrap:wrap;gap:8px}
+.day-option{border:1px solid var(--line);border-radius:9px;background:#fff;color:var(--muted);padding:9px 13px;font-size:12px;font-weight:700}
+.day-option.selected{background:#e8f1e9;border-color:#78977f;color:#315d40}
+.intake-error{white-space:normal}
+@media(max-width:600px){.intake-wrap{padding:14px 10px}.intake-card{padding:22px 17px}.intake-card .form-row{grid-template-columns:1fr}}

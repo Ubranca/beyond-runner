@@ -1,4 +1,7 @@
-BEYOND LIMITS — CARTELLA DI LAVORO
-Questa è una copia ordinata del progetto caricato dall'utente.
-I file applicativi non sono stati modificati in questa operazione.
-Usare questa cartella come base di riferimento per le prossime modifiche.
+BEYOND LIMITS — VERSIONE CON QUESTIONARIO INIZIALE
+- Ripristinata la schermata di valutazione iniziale atleta.
+- Le risposte vengono salvate in public.athlete_intake, con policy RLS per il solo proprietario.
+- Aggiunta migrazione incrementale 002_athlete_intake.sql; va eseguita una volta in Supabase prima del deploy.
+- Il generatore usa il chilometraggio dichiarato per scalare i volumi e i dati gara del questionario per l'obiettivo.
+- Nessuna tabella o dato esistente viene cancellato.
+- Il questionario non è una diagnosi e il programma richiede verifica individuale, soprattutto con dolori/infortuni.

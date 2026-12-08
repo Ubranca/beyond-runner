@@ -17,31 +17,40 @@ function phaseFor(w) {
   if(w<=24) return ['Picco specifico','Sedute specifiche e prove di strategia, senza forzare'];
   return ['Scarico','Ridurre la fatica e arrivare freschi alla partenza'];
 }
-export function buildInitialPlan(userId) {
+export function buildInitialPlan(userId, assessment = {}) {
   const planId = crypto.randomUUID();
+  const currentWeeklyKm = Number(assessment.weekly_km) || 42;
+  // Riduce o aumenta in modo prudente il volume di riferimento in base al carico dichiarato.
+  const loadFactor = Math.min(1.15, Math.max(0.45, currentWeeklyKm / 42));
+  const raceDate = assessment.race_date || RACE_DATE;
+  const targetDistance = Number(assessment.target_distance_km) || 43;
+  const targetElevation = Number(assessment.target_elevation_m) || 3000;
   const plan = {
-    id: planId, user_id: userId, title:'BEYOND LIMITS',
-    race_date:RACE_DATE, start_date:START_DATE, target_distance_km:43,
-    target_elevation_m:3000, status:'active'
+    id: planId, user_id: userId, title: assessment.race_name || 'BEYOND LIMITS',
+    race_date:raceDate, start_date:START_DATE, target_distance_km:targetDistance,
+    target_elevation_m:targetElevation, status:'active'
   };
   const weeks=[], workouts=[];
   for(let w=1;w<=27;w++){
     const [phase,focus]=phaseFor(w);
+    const weekKm=Math.round(km[w-1]*loadFactor);
+    const weekDplus=Math.round(dplus[w-1]*loadFactor);
+    const weekLong=Math.round(long[w-1]*loadFactor);
     const weekStart=plusDays(START_DATE,(w-1)*7);
     const weekId=crypto.randomUUID();
     weeks.push({
       id:weekId,plan_id:planId,user_id:userId,week_number:w,
-      start_date:weekStart,phase,focus,target_km:km[w-1],target_elevation_m:dplus[w-1],
-      target_long_km:long[w-1]
+      start_date:weekStart,phase,focus,target_km:weekKm,target_elevation_m:weekDplus,
+      target_long_km:weekLong
     });
     const schedule=[
       {offset:0,day:'Lunedì',category:'rest',title:'Riposo e mobilità',description:'Riposo. Mobilità leggera facoltativa.'},
-      {offset:1,day:'Martedì',category:'run',title:'Corsa · salite',description:w<=4?'Riscaldamento, salite brevi controllate e defaticamento.':'Riscaldamento, ripetute in salita secondo fase, recupero completo e defaticamento.',planned_km:Math.round(km[w-1]*.20)},
+      {offset:1,day:'Martedì',category:'run',title:'Corsa · salite',description:w<=4?'Riscaldamento, salite brevi controllate e defaticamento.':'Riscaldamento, ripetute in salita secondo fase, recupero completo e defaticamento.',planned_km:Math.round(weekKm*.20)},
       {offset:2,day:'Mercoledì',category:'gym',title:'Palestra · upper + core',description:'Forza parte superiore e stabilità del core.'},
-      {offset:3,day:'Giovedì',category:'run',title:'Corsa · fondo facile',description:'Corsa a intensità conversazionale, RPE 3–4/10.',planned_km:Math.round(km[w-1]*.20)},
+      {offset:3,day:'Giovedì',category:'run',title:'Corsa · fondo facile',description:'Corsa a intensità conversazionale, RPE 3–4/10.',planned_km:Math.round(weekKm*.20)},
       {offset:4,day:'Venerdì',category:'gym',title:'Palestra · forza gambe',description:'Forza controllata, senza cedimento. Ridurre le serie nelle settimane specifiche.'},
-      {offset:5,day:'Sabato',category:'run',title:'Corsa · facile / trail',description:'Corsa facile o collinare; discese controllate e tecnica.',planned_km:Math.round(km[w-1]*.14)},
-      {offset:6,day:'Domenica',category:'long',title:'Lungo',description:'Lungo facile. Alternare corsa e camminata sulle rampe ripide; provare gradualmente rifornimento.',planned_km:long[w-1],planned_elevation_m:dplus[w-1]}
+      {offset:5,day:'Sabato',category:'run',title:'Corsa · facile / trail',description:'Corsa facile o collinare; discese controllate e tecnica.',planned_km:Math.round(weekKm*.14)},
+      {offset:6,day:'Domenica',category:'long',title:'Lungo',description:'Lungo facile. Alternare corsa e camminata sulle rampe ripide; provare gradualmente rifornimento.',planned_km:weekLong,planned_elevation_m:weekDplus}
     ];
     for(const s of schedule){
       workouts.push({
