@@ -5,7 +5,7 @@ import {
   Menu, NotebookPen, Plus, Settings, ShieldCheck, Trash2, X
 } from 'lucide-react';
 import { isSupabaseConfigured, supabase } from './supabase';
-import { buildInitialPlan, gymPlans } from './program';
+import { buildInitialPlan, buildWorkoutsForWeeks, gymPlans } from './program';
 
 const nav = [
   ['dashboard','Dashboard',LayoutDashboard],['calendar','Calendario',CalendarDays],
@@ -98,6 +98,36 @@ function App(){
     if(e){setIntakeError(e.message);return}
     setIntake(answers);showToast('Questionario salvato');
   }
+  async function recoverMissingWorkouts(){
+    if(!user || !plan || !weeks.length) return;
+    setSaving(true);setError('');
+    try {
+      // Legge le sedute eventualmente già inserite: in caso di tentativo parziale
+      // crea soltanto i giorni mancanti, senza duplicare o cancellare dati.
+      const {data:existing,error:readError}=await supabase.from('workouts').select('week_id,day_name').eq('plan_id',plan.id);
+      if(readError) throw readError;
+      const existingKeys=new Set((existing||[]).map(row=>`${row.week_id}:${row.day_name}`));
+      const generated=buildWorkoutsForWeeks(user.id,plan.id,weeks);
+      const missing=generated.filter(row=>!existingKeys.has(`${row.week_id}:${row.day_name}`));
+      if(!missing.length){
+        await loadData();
+        showToast('Le sedute risultano già presenti');
+        setSaving(false);
+        return;
+      }
+      for(let i=0;i<missing.length;i+=40){
+        const {error:insertError}=await supabase.from('workouts').insert(missing.slice(i,i+40));
+        if(insertError) throw insertError;
+      }
+      await loadData();
+      showToast(`${missing.length} sedute aggiunte al programma`);
+    } catch(err) {
+      setError(`Non è stato possibile completare il programma: ${err.message || 'errore sconosciuto'}`);
+    } finally {
+      setSaving(false);
+    }
+  }
+
   async function createPlan(){
     if(!user)return;
     setSaving(true);
@@ -153,6 +183,7 @@ function App(){
       <header className="topbar"><button className="icon-btn mobile-only" onClick={()=>setMobileNav(!mobileNav)}><Menu/></button><div><div className="eyebrow">TRAINING DASHBOARD</div><h1>{nav.find(n=>n[0]===page)?.[1]||'Dashboard'}</h1></div><div className="top-right"><span className="sync"><ShieldCheck size={16}/> Dati su Supabase</span><span className="date">{new Date().toLocaleDateString('it-IT',{day:'numeric',month:'long',year:'numeric'})}</span></div></header>
       {error&&<div className="error-banner"><span>{error}</span><button onClick={()=>setError('')}><X size={16}/></button></div>}
       {!plan?<section className="empty-state card"><div className="big-icon"><Activity size={34}/></div><div className="eyebrow">PRONTO A PARTIRE?</div><h2>Crea il tuo piano di preparazione</h2><p>Genera la struttura iniziale di 27 settimane. Potrai modificare ogni seduta e i dati resteranno salvati nel tuo database personale.</p><button className="btn primary" onClick={createPlan} disabled={saving}><Plus size={17}/>{saving?'Creazione…':'Crea piano BEYOND LIMITS'}</button><p className="small muted">La data obiettivo iniziale è 13 giugno 2027 ed è modificabile nelle impostazioni.</p></section>:<>
+        {weeks.length>0&&workouts.length===0&&<section className="notice recovery-notice"><div><b>Il piano settimanale è presente, ma mancano le singole sedute.</b><p className="small">Puoi completare il programma usando le 27 settimane già salvate. Non verranno cancellati né ricreati il piano o il questionario.</p></div><button className="btn primary" onClick={recoverMissingWorkouts} disabled={saving}>{saving?'Generazione…':'Genera le sedute mancanti'}</button></section>}
         {page==='dashboard'&&<Dashboard plan={plan} weeks={weeks} workouts={workouts} completed={completed} totalKm={totalKm} totalDplus={totalDplus} logs={logs} onNavigate={setPage} currentWeek={currentWeek}/>}
         {page==='calendar'&&<CalendarPage weeks={weeks} workouts={workouts} selectedWeek={selectedWeek} setSelectedWeek={setSelectedWeek} onEdit={w=>setModal({type:'edit',workout:w})} onLog={w=>setModal({type:'log',workout:w})}/>}
         {page==='running'&&<WorkoutList workouts={workouts.filter(w=>['run','long'].includes(w.category))} onEdit={w=>setModal({type:'edit',workout:w})} onLog={w=>setModal({type:'log',workout:w})}/>}

@@ -17,3 +17,4 @@
 .day-option.selected{background:#e8f1e9;border-color:#78977f;color:#315d40}
 .intake-error{white-space:normal}
 @media(max-width:600px){.intake-wrap{padding:14px 10px}.intake-card{padding:22px 17px}.intake-card .form-row{grid-template-columns:1fr}}
+.recovery-notice{display:flex;align-items:center;justify-content:space-between;gap:18px;border:1px solid #e6d5b9;background:#fff8ed;color:#79572c;padding:16px 18px}.recovery-notice p{margin:5px 0 0;color:#8b7659}.recovery-notice .btn{flex-shrink:0}@media(max-width:700px){.recovery-notice{align-items:stretch;flex-direction:column}.recovery-notice .btn{width:100%}}

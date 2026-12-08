@@ -5,3 +5,10 @@ BEYOND LIMITS — VERSIONE CON QUESTIONARIO INIZIALE
 - Il generatore usa il chilometraggio dichiarato per scalare i volumi e i dati gara del questionario per l'obiettivo.
 - Nessuna tabella o dato esistente viene cancellato.
 - Il questionario non è una diagnosi e il programma richiede verifica individuale, soprattutto con dolori/infortuni.
+
+AGGIORNAMENTO — RECUPERO SEDUTE MANCANTI
+- Aggiunta funzione buildWorkoutsForWeeks per generare allenamenti dalle settimane già presenti.
+- Aggiunto pulsante di recupero visibile se il piano ha settimane ma zero sedute.
+- La procedura compila il campo sport obbligatorio e gli altri campi della tabella workouts descritti nello schema Supabase effettivo.
+- Inserimento a blocchi e controllo week_id + day_name per evitare duplicazioni nei tentativi successivi.
+- Nessuna modifica distruttiva alle tabelle o ai dati esistenti.

@@ -64,6 +64,47 @@ export function buildInitialPlan(userId, assessment = {}) {
   }
   return {plan,weeks,workouts};
 }
+
+// Ricostruisce le sedute a partire dalle settimane già presenti in Supabase.
+// È usata anche dalla procedura di recupero se il primo inserimento era fallito.
+export function buildWorkoutsForWeeks(userId, planId, weeks) {
+  const rows = [];
+  const now = new Date().toISOString();
+  for (const week of weeks) {
+    const weekKm = Number(week.target_km) || 0;
+    const weekDplus = Number(week.target_elevation_m) || 0;
+    const longKm = Number(week.target_long_km) || Math.round(weekKm * 0.46);
+    const w = Number(week.week_number) || 1;
+    const schedule = [
+      { offset: 0, day: 'Lunedì', category: 'rest', title: 'Riposo e mobilità', description: 'Riposo. Mobilità leggera facoltativa.', sport: 'recovery', workout_type: 'recovery', intensity: 'recovery' },
+      { offset: 1, day: 'Martedì', category: 'run', title: 'Corsa · salite', description: w <= 4 ? 'Riscaldamento, salite brevi controllate e defaticamento.' : 'Riscaldamento, ripetute in salita secondo la fase, recupero completo e defaticamento.', sport: 'running', workout_type: 'hill_repeats', intensity: 'quality', planned_km: Math.round(weekKm * 0.20), planned_elevation_m: Math.round(weekDplus * 0.25) },
+      { offset: 2, day: 'Mercoledì', category: 'gym', title: 'Palestra · upper + core', description: 'Forza parte superiore e stabilità del core.', sport: 'strength', workout_type: 'gym_upper', intensity: 'moderate' },
+      { offset: 3, day: 'Giovedì', category: 'run', title: 'Corsa · fondo facile', description: 'Corsa a intensità conversazionale, RPE 3–4/10.', sport: 'running', workout_type: 'easy_run', intensity: 'easy', planned_km: Math.round(weekKm * 0.20), planned_elevation_m: Math.round(weekDplus * 0.15) },
+      { offset: 4, day: 'Venerdì', category: 'gym', title: 'Palestra · forza gambe', description: 'Forza controllata, senza cedimento. Ridurre le serie nelle settimane specifiche.', sport: 'strength', workout_type: 'gym_lower', intensity: 'moderate' },
+      { offset: 5, day: 'Sabato', category: 'run', title: 'Corsa · facile / trail', description: 'Corsa facile o collinare; discese controllate e tecnica.', sport: 'running', workout_type: 'trail_run', intensity: 'easy', planned_km: Math.round(weekKm * 0.14), planned_elevation_m: Math.round(weekDplus * 0.20) },
+      { offset: 6, day: 'Domenica', category: 'long', title: 'Lungo', description: 'Lungo facile. Alternare corsa e camminata sulle rampe ripide; curare gradualmente la strategia di rifornimento.', sport: 'running', workout_type: 'long_run', intensity: 'endurance', planned_km: longKm, planned_elevation_m: Math.max(0, weekDplus - Math.round(weekDplus * 0.60)) }
+    ];
+    for (const item of schedule) {
+      const d = new Date(`${week.start_date}T12:00:00`);
+      d.setDate(d.getDate() + item.offset);
+      const workoutDate = d.toISOString().slice(0, 10);
+      const plannedKm = item.planned_km ?? null;
+      const plannedElevation = item.planned_elevation_m ?? null;
+      rows.push({
+        plan_id: planId, week_id: week.id, user_id: userId,
+        workout_date: workoutDate, day_name: item.day, category: item.category,
+        title: item.title, description: item.description, sport: item.sport,
+        workout_type: item.workout_type, scheduled_at: null, duration_minutes: null,
+        distance_km: plannedKm, elevation_m: plannedElevation, intensity: item.intensity,
+        instructions: item.description, planned_km: plannedKm,
+        planned_elevation_m: plannedElevation, status: 'planned',
+        created_at: now, updated_at: now
+      });
+    }
+  }
+  return rows;
+}
+
 export const gymPlans = {
   upper:[
     ['Panca piana','3 × 6–8','Parte superiore'],
