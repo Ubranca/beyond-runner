@@ -47,6 +47,7 @@ export function buildInitialPlan(userId) {
       workouts.push({
         id:crypto.randomUUID(),plan_id:planId,week_id:weekId,user_id:userId,
         workout_date:plusDays(weekStart,s.offset),day_name:s.day,category:s.category,
+        sport: s.category === 'gym' ? 'strength' : s.category === 'rest' ? 'recovery' : 'running',
         title:s.title,description:s.description,planned_km:s.planned_km??null,
         planned_elevation_m:s.planned_elevation_m??null,status:'planned'
       });

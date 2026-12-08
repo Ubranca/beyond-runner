@@ -31,8 +31,8 @@ function Auth({onAuth}) {
     else onAuth(result.data.session);
   }
   return <div className="auth-wrap"><div className="auth-card">
-    <div className="brand-mark">R<span>·</span>E</div><div className="eyebrow">PERSONAL TRAINING HUB</div>
-    <h1>ROAD TO<br/><em>ETNA 3000</em></h1><p className="muted">Il tuo percorso, i tuoi dati, i tuoi progressi.</p>
+    <div className="brand-mark">B<span>·</span>L</div><div className="eyebrow">PERSONAL TRAINING HUB</div>
+    <h1>BEYOND<br/><em>LIMITS</em></h1><p className="muted">Il tuo percorso, i tuoi dati, i tuoi progressi.</p>
     <form onSubmit={submit} className="auth-form">
       <label>Email<input type="email" required value={email} onChange={e=>setEmail(e.target.value)} placeholder="nome@email.it"/></label>
       <label>Password<input type="password" minLength="8" required value={password} onChange={e=>setPassword(e.target.value)} placeholder="Almeno 8 caratteri"/></label>
@@ -95,7 +95,10 @@ function App(){
     if(pr.error){setError(pr.error.message);setSaving(false);return}
     const wr=await supabase.from('training_weeks').insert(w);
     if(wr.error){await supabase.from('training_plans').delete().eq('id',p.id);setError(wr.error.message);setSaving(false);return}
-    const batch=wo.map(({id,...rest})=>rest);
+    const batch=wo.map(({id,...rest})=>({
+      ...rest,
+      sport: rest.sport || (rest.category==='gym' ? 'strength' : rest.category==='rest' ? 'recovery' : 'running')
+    }));
     const or=await supabase.from('workouts').insert(batch);
     if(or.error){setError(or.error.message);setSaving(false);return}
     setSaving(false);showToast('Piano creato e salvato su Supabase');await loadData();
@@ -122,13 +125,13 @@ function App(){
     if(e)setError(e.message);else{setPlan({...plan,...patch});showToast('Impostazioni salvate')}
   }
   async function signOut(){await supabase.auth.signOut();setSession(null)}
-  if(!isSupabaseConfigured)return <div className="setup-screen"><div className="setup-box"><div className="brand-mark">R<span>·</span>E</div><h1>Configuriamo il database</h1><p>Per collegare questa app al tuo nuovo progetto Supabase, crea il progetto e inserisci URL e chiave pubblica nel file <code>.env</code>.</p><ol><li>Crea un nuovo progetto su Supabase.</li><li>Esegui lo script <code>supabase/migrations/001_initial_schema.sql</code> nell’SQL Editor.</li><li>Copia <code>.env.example</code> in <code>.env</code> e inserisci i due valori richiesti.</li><li>Riavvia l’app con <code>npm run dev</code>.</li></ol><p className="muted small">Non inserire mai la service_role key nel browser. Usa esclusivamente la chiave anon/publishable.</p></div></div>;
+  if(!isSupabaseConfigured)return <div className="setup-screen"><div className="setup-box"><div className="brand-mark">B<span>·</span>L</div><h1>Configuriamo il database</h1><p>Per collegare questa app al tuo nuovo progetto Supabase, crea il progetto e inserisci URL e chiave pubblica nel file <code>.env</code>.</p><ol><li>Crea un nuovo progetto su Supabase.</li><li>Esegui lo script <code>supabase/migrations/001_initial_schema.sql</code> nell’SQL Editor.</li><li>Copia <code>.env.example</code> in <code>.env</code> e inserisci i due valori richiesti.</li><li>Riavvia l’app con <code>npm run dev</code>.</li></ol><p className="muted small">Non inserire mai la service_role key nel browser. Usa esclusivamente la chiave anon/publishable.</p></div></div>;
   if(authLoading)return <div className="center">Caricamento…</div>;
   if(!session)return <Auth onAuth={setSession}/>;
 
   return <div className="app-shell">
     <aside className={`sidebar ${mobileNav?'open':''}`}>
-      <div className="brand"><div className="brand-icon">R<span>·</span>E</div><div><b>ROAD TO</b><strong>ETNA 3000</strong></div></div>
+      <div className="brand"><div className="brand-icon">B<span>·</span>L</div><div><b>BEYOND</b><strong>LIMITS</strong></div></div>
       <div className="side-label">IL TUO PERCORSO</div>
       <nav>{nav.map(([id,label,Icon])=><button key={id} className={page===id?'active':''} onClick={()=>{setPage(id);setMobileNav(false)}}><Icon size={18}/>{label}</button>)}</nav>
       <div className="sidebar-bottom"><div className="profile-chip"><CircleUserRound size={20}/><span>{user.email}</span></div><button className="logout" onClick={signOut}><LogOut size={17}/> Esci</button></div>
