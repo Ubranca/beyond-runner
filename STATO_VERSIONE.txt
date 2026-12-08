@@ -12,3 +12,9 @@ AGGIORNAMENTO — RECUPERO SEDUTE MANCANTI
 - La procedura compila il campo sport obbligatorio e gli altri campi della tabella workouts descritti nello schema Supabase effettivo.
 - Inserimento a blocchi e controllo week_id + day_name per evitare duplicazioni nei tentativi successivi.
 - Nessuna modifica distruttiva alle tabelle o ai dati esistenti.
+
+CORREZIONE BUG 08-12-2026
+- Risolto workouts_sport_check: il giorno di recupero usava sport='recovery', valore non ammesso dal CHECK Supabase. Ora usa sport='other' e mantiene workout_type='recovery'.
+- Normalizzazione difensiva dei valori sport generati rispetto alla lista ammessa.
+- Corretto sia il generatore iniziale sia quello di recupero delle sedute mancanti.
+- Nessuna migrazione SQL necessaria; non vengono cancellati piano, questionario o settimane.

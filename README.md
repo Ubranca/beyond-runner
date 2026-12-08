@@ -60,3 +60,7 @@ La schermata di valutazione iniziale viene mostrata agli utenti autenticati che 
 Prima di pubblicare questa versione, esegui una sola volta `supabase/migrations/002_athlete_intake.sql` nel SQL Editor del progetto Supabase. La migrazione è incrementale e non elimina dati o tabelle esistenti. Dopo averla eseguita, ricarica il sito.
 
 Il generatore usa il chilometraggio settimanale dichiarato per scalare il volume di riferimento e usa i dati dell'obiettivo inseriti nel questionario. Il programma resta una bozza da verificare e adattare: non sostituisce una valutazione professionale, soprattutto in presenza di dolore o infortuni.
+
+## Correzione del vincolo sport
+
+Il generatore usa i valori ammessi dal vincolo Supabase `workouts_sport_check`. Le giornate di recupero hanno `sport = 'other'` e `workout_type = 'recovery'`, evitando l'inserimento non valido `sport = 'recovery'`. La correzione si applica sia alla creazione di un nuovo piano sia al recupero delle sedute mancanti.
