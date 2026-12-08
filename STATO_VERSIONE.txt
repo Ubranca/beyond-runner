@@ -18,3 +18,9 @@ CORREZIONE BUG 08-12-2026
 - Normalizzazione difensiva dei valori sport generati rispetto alla lista ammessa.
 - Corretto sia il generatore iniziale sia quello di recupero delle sedute mancanti.
 - Nessuna migrazione SQL necessaria; non vengono cancellati piano, questionario o settimane.
+
+CORREZIONE DISTRIBUZIONE FILE — 08-12-2026
+- Individuata discrepanza tra copie root e copie src: Vite usa src/App.jsx e src/program.js.
+- Le copie src contenevano ancora sport='recovery', nonostante le copie root fossero corrette.
+- Sincronizzate le copie effettivamente compilate in src con le versioni corrette.
+- Il giorno di riposo usa sport='other' e workout_type='recovery'.
